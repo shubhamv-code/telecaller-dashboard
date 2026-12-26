@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Telecaller dashboard</title>
+<style>
+:root{color-scheme:light;--ink:#191919;--mute:#5f6368;--line:#e3e5e8;--bg:#f6f7f8;--blue:#257de0;--warn:#8a5a00}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+main,header{max-width:1240px;margin:auto;padding:0 24px}header{padding-top:28px}
+h1{font-size:26px;margin:0 0 4px;font-weight:650}h2{font-size:20px;margin:0 0 4px;font-weight:650}h3{font-size:16px;margin:24px 0 8px}
+p{margin:0 0 12px}.sub,.note,#file{color:var(--mute);font-size:14px}.note{margin-top:12px;max-width:85ch}
+#drop{display:block;border:2px dashed #aeb6bf;border-radius:10px;background:#fff;text-align:center;padding:56px 20px;margin:20px 0;cursor:pointer}
+#drop b{display:block;font-size:18px}#drop span{color:var(--mute)}.over #drop,#drop:hover,#drop:focus-within{border-color:var(--blue);background:#f1f7fe}
+.has #drop{padding:12px;margin:14px 0}.has #drop b{font-size:15px}.has #drop span{display:none}#pick{position:absolute;opacity:0;width:1px;height:1px}
+#err{color:#b3261e;min-height:1em}
+button,select,input[type=date]{font:inherit;font-size:14px;height:36px;border:1px solid #c6cbd1;border-radius:6px;background:#fff;color:var(--ink);padding:0 12px;cursor:pointer}
+button:hover{background:#eef1f4}button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}:focus-visible{outline:2px solid var(--blue);outline-offset:2px}.gap{flex:1}
+section{background:#fff;border:1px solid var(--line);border-radius:10px;padding:22px 24px;margin-bottom:18px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:18px;margin-top:14px}.tile span{display:block;color:var(--mute);font-size:14px}.tile strong{font-size:28px;font-weight:650;line-height:1.25}.tile small{display:block;color:var(--mute)}
+.find{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px 32px}.find b{display:block;font-weight:600}.find span{color:var(--mute);font-size:14px}.find i{font-style:normal;font-size:12px;background:#fff1cf;color:var(--warn);border-radius:4px;padding:1px 6px;margin-right:2px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:20px 28px;margin:14px 0 20px}.three{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+figure{margin:0;min-width:0}figcaption{font-weight:600;font-size:14px;margin-bottom:6px}figcaption small{display:block;font-weight:400;color:var(--mute)}
+svg{width:100%;display:block}svg text{font-size:12px;fill:var(--mute)}svg .val{fill:var(--ink)}.grid{stroke:var(--line)}.bar{fill:var(--blue)}.hit{fill:transparent}.hit:hover{fill:#1919190d}
+.hb div{display:grid;grid-template-columns:minmax(90px,38%) 1fr 56px;gap:8px;align-items:center;font-size:13px;padding:3px 0}.hb i{display:block;height:12px}.hb b{display:block;height:100%;background:var(--blue);border-radius:0 4px 4px 0}.hb em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-weight:600;color:var(--mute);vertical-align:bottom}
+.n{text-align:right;font-variant-numeric:tabular-nums}td.n{white-space:nowrap}td:first-child,th:first-child{position:sticky;left:0;background:#fff;min-width:110px}.wide td:first-child{min-width:230px}
+.txt .n,.log .n:nth-child(2),.log .n:last-child{text-align:left}.txt td.n,.log td:last-child{white-space:normal}.txt td:first-child{min-width:50px}.log td:last-child{min-width:180px}.tot td{font-weight:650;border-top:2px solid var(--ink)}.sec td{font-weight:650;padding-top:16px}
+summary{cursor:pointer;font-weight:600;margin-bottom:8px}#tip{position:fixed;background:#191919;color:#fff;font-size:13px;padding:4px 9px;border-radius:5px;pointer-events:none;z-index:9}
+@media(max-width:600px){main,header{padding-left:14px;padding-right:14px}section{padding:16px}.figs,.find{grid-template-columns:1fr}}
+
+.top{display:flex;gap:16px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}.exp{display:none;gap:8px;flex-wrap:wrap}.has .exp{display:flex}main,header{max-width:none}main{margin:0;width:100%;min-width:0}
+.shell{display:none}.has .shell{display:grid;grid-template-columns:212px minmax(0,1fr);max-width:1560px;margin:auto}header{max-width:1560px}
+aside{padding:4px 0 24px 24px;position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto}aside h3{font-size:13px;margin:18px 0 6px;color:var(--mute)}
+#pages button{display:block;width:100%;text-align:left;border:0;background:none;height:auto;padding:8px 12px;border-radius:6px}#pages button:hover{background:#e9ecef}#pages [aria-current]{background:var(--ink)!important;color:#fff}
+.slice{display:flex;flex-wrap:wrap;gap:5px}.slice button{height:30px;font-size:13px;padding:0 9px}.slice .none{color:#80868b}.dates{display:grid;gap:6px;margin-top:8px;font-size:13px;color:var(--mute)}.dates input{display:block;width:100%}.dates.on input{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}#clear{margin-top:14px;width:100%}
+.ph{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin:6px 0 10px}.ph p,.ph h2{margin:0}.chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{height:28px;font-size:13px;background:#e4effc;border-color:#9dc8f7}.hint{font-size:14px;color:var(--mute);margin-bottom:10px}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:12px}.kpi{display:block;height:auto;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:12px 14px}.kpi span,.kpi small{display:block;color:var(--mute);font-size:13px}.kpi small{font-size:12px}.kpi strong{font-size:25px;font-weight:650;line-height:1.3}button.kpi[aria-pressed=true]{background:#fff;color:var(--ink);border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px 16px}.wide2{grid-column:span 2}.full{grid-column:1/-1}
+.s1,.k1{fill:var(--blue);background:var(--blue)}.s2,.k2{fill:#f47230;background:#f47230}.dim{opacity:.32}.leg{display:flex;gap:16px;font-size:13px;color:var(--mute)}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.pick,.hit[role]{cursor:pointer}.hb .pick:hover,td.pick:hover{background:#eef5fd}.hb .pick[aria-pressed=true] span,td.pick[aria-pressed=true]{font-weight:650}.hit:focus-visible{outline:none;stroke:var(--blue);stroke-width:2}
+.flow div{display:grid;grid-template-columns:38% 1fr 74px;gap:8px;align-items:center;font-size:13px;margin:12px 0}.flow i{height:24px}.flow b{display:block;height:100%;background:var(--blue);border-radius:0 4px 4px 0;min-width:2px}.flow em{font-style:normal;text-align:right}.flow small{display:block;color:var(--mute)}
+.mx{border-collapse:separate;border-spacing:2px}.mx td,.mx th{border:0;padding:6px 8px}.mx td.n{border-radius:3px}
+.db{position:relative;min-width:84px;padding:2px 6px}.db i{position:absolute;left:0;top:0;bottom:0;background:#cce3fd;border-radius:0 4px 4px 0}.db span{position:relative}
+.big td:first-child{min-width:60px}.big .n:nth-child(2){text-align:left}
+.fp{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:12px;align-items:start}.fl{columns:2;column-gap:12px}.fs{padding:14px 16px;margin:0 0 12px;break-inside:avoid-column}.fs h3{margin:0 0 4px}.fd{position:sticky;top:12px;display:grid;gap:12px}.fd .wide2{grid-column:auto}
+.fr{display:grid;grid-template-columns:24px 1fr auto;gap:8px;align-items:center;padding:8px 6px;border-top:1px solid var(--line);border-radius:4px;break-inside:avoid}.fr i{font-style:normal;font-size:12px;color:var(--mute)}.fr span{font-size:14px;line-height:1.35}.fr small{display:block;color:var(--mute);font-size:12px}.fr strong{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums}.fr.pick:hover{background:#f1f7fe}.fr[aria-pressed=true]{background:#e4effc}
+.sl{background:#fff;border:1px solid #c6cbd1;border-radius:6px;margin-bottom:7px}.sl summary{display:flex;gap:8px;align-items:center;margin:0;padding:7px 10px;font-size:13px;list-style:none}.sl summary::after{content:"";width:6px;height:6px;border:solid var(--mute);border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-2px)}.sl summary::-webkit-details-marker{display:none}.sl summary b{margin-left:auto;font-weight:400;color:var(--mute);max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opts{border-top:1px solid var(--line);padding:4px;max-height:236px;overflow:auto}.opts button{display:flex;align-items:center;gap:8px;width:100%;border:0;height:27px;padding:0 6px;font-size:13px;text-align:left}.opts button::before{content:"";flex:none;width:14px;height:14px;border:1.5px solid #80868b;border-radius:3px;font:700 11px/12px sans-serif;text-align:center;color:#fff}.opts [aria-checked=true]::before{content:"✓";background:var(--blue);border-color:var(--blue)}.opts .none{color:#80868b}.tiny{font-size:12px;color:var(--mute);margin:0}
+.ct{float:right;display:inline-flex}.ct button{height:26px;font-size:12px;padding:0 9px;border-radius:0;margin-left:-1px;font-weight:400}.ct button:first-child{border-radius:5px 0 0 5px}.ct button:last-child{border-radius:0 5px 5px 0}
+.ln{fill:none;stroke:var(--blue);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.area{fill:var(--blue);opacity:.12}.dot{fill:var(--blue);stroke:#fff;stroke-width:2}
+.pie{display:grid;grid-template-columns:minmax(120px,42%) 1fr;gap:14px;align-items:center}.pie ul{list-style:none;margin:0;padding:0;font-size:13px}.pie li{display:grid;grid-template-columns:10px 1fr auto 46px;gap:7px;align-items:center;padding:3px 0}.pie li i{width:10px;height:10px;border-radius:2px}.pie li b{font-weight:600}.pie em{font-style:normal;text-align:right;color:var(--mute)}.pc{stroke:#fff;stroke-width:2}svg .mid{font-size:20px;font-weight:650;fill:var(--ink)}
+.p1{fill:#257de0;background:#257de0}.p2{fill:#f47230;background:#f47230}.p3{fill:#00b894;background:#00b894}.p4{fill:#f2a600;background:#f2a600}.p5{fill:#ee7fac;background:#ee7fac}.p6{fill:#008a17;background:#008a17}.p7{fill:#6a4ce2;background:#6a4ce2}.p8{fill:#ec4647;background:#ec4647}.p9,.p10,.p11,.p12,.p13,.p14,.p15{fill:#9aa0a6;background:#9aa0a6}
+.card,section,.kpi,.fp>*{min-width:0}.kpi strong{overflow-wrap:anywhere}.hb div{grid-template-columns:minmax(84px,36%) minmax(0,1fr) max-content}.hb em{min-width:52px;white-space:nowrap}.hb span,.flow span,.pie span,.fr span{overflow-wrap:anywhere;min-width:0}.pie li{grid-template-columns:10px minmax(0,1fr) max-content minmax(40px,max-content)}
+th{white-space:normal}th.n,td.n{text-align:right}.scroll{max-width:100%}.txt{min-width:760px;table-layout:fixed}.txt th,.txt td{overflow-wrap:anywhere;text-align:left!important}.txt :is(th,td):nth-child(1){width:56px;min-width:0}.txt :is(th,td):nth-child(2){width:130px}.txt :is(th,td):nth-child(3){width:115px}.txt :is(th,td):nth-child(4){width:22%}.txt :is(th,td):nth-child(5){width:18%}
+.log :is(th,td):nth-child(2),.log :is(th,td):last-child,.big :is(th,td):nth-child(2){text-align:left!important}.log td:last-child{overflow-wrap:anywhere;max-width:320px}.log td:first-child,.big td:first-child{white-space:nowrap}.mx td,.sc td{white-space:nowrap;vertical-align:middle}.dates b{font-weight:600;color:var(--ink)}
+@media(max-width:1250px){.fl{columns:1}.fp{grid-template-columns:minmax(0,1fr) 340px}}@media(max-width:900px){.fp{grid-template-columns:minmax(0,1fr)}.fd{position:static;order:-1}}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.has .shell{grid-template-columns:minmax(0,1fr)}aside{position:static;max-height:none;padding:0 14px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.board{grid-template-columns:minmax(0,1fr)}.wide2{grid-column:auto}}
+@media(max-width:1100px) and (min-width:761px){.pie{grid-template-columns:110px minmax(0,1fr)}}@media(max-width:760px){.kpi strong{font-size:21px}.pie{grid-template-columns:110px minmax(0,1fr)}}
+@media screen{.f1 table{font-size:12.5px}.f1 :is(td,th){padding:7px 6px}.f2 table{font-size:12px}.f2 :is(td,th){padding:6px 4px}.f3 table{font-size:11px}.f3 :is(td,th){padding:6px 3px}:is(.f1,.f2,.f3) .db{min-width:58px;padding:2px 3px}:is(.f1,.f2,.f3) td:first-child,:is(.f1,.f2,.f3) th:first-child{min-width:84px}:is(.f1,.f2,.f3) .wide td:first-child{min-width:150px}:is(.f2,.f3) .wide td:first-child{min-width:128px}:is(.f1,.f2,.f3) .txt{min-width:600px}:is(.f1,.f2,.f3) .mx{border-spacing:1px}:is(.f1,.f2,.f3) .log td:last-child{min-width:110px}
+.more{border:1px solid var(--line);border-radius:6px;padding-bottom:2px}.more table{font-size:12.5px}.more :is(td,th){padding:7px 8px}.more td:first-child,.more th:first-child{border-right:1px solid var(--line);z-index:1}.more::before{content:"Slide sideways to see all columns";display:block;position:sticky;left:0;width:max-content;font-size:12px;color:var(--mute);padding:6px 8px 0}}
+@media print{@page{size:A4 landscape;margin:10mm}body{background:#fff;font-size:12px;print-color-adjust:exact;-webkit-print-color-adjust:exact}#drop,aside,.exp,.hint,.ct,#err,#tip{display:none!important}.has .shell{display:block;max-width:none}.kpis{grid-template-columns:repeat(6,1fr);gap:6px}.kpi{padding:6px 8px}.kpi strong{font-size:17px}.board{grid-template-columns:repeat(3,1fr);gap:6px}.card{padding:8px;break-inside:avoid}.wide2{grid-column:span 2}.hb div{padding:1px 0;font-size:10px}.pie{gap:6px}.pie ul{font-size:9.5px}.pie li{grid-template-columns:8px 1fr auto 34px;gap:4px;padding:1px 0}.fp{display:block}.fl{columns:2}.fr{padding:3px}.fr strong{font-size:14px}.fr span{font-size:11px}.fr small{font-size:9px}.fd{display:none}main,header{max-width:none;padding:0}section{border:0;padding:0 0 14px}.scroll{overflow:visible}table{font-size:9.5px}.txt{min-width:0}th,td{padding:3px 5px}.wide{font-size:8px}.wide td:first-child{min-width:150px}td:first-child,th:first-child{position:static;min-width:0}tr,figure,li{break-inside:avoid}h2,h3{break-after:avoid}.figs{grid-template-columns:1fr 1fr}.three{grid-template-columns:1fr 1fr 1fr}.find{grid-template-columns:1fr 1fr}.tiles{grid-template-columns:repeat(6,1fr)}.tile strong{font-size:20px}}
+</style></head><body>
+<header><div class="top"><div><h1>Telecaller dashboard</h1><div id="file">The file stays on this computer. Nothing is uploaded.</div></div><div class="exp"><button id="copy">Copy for WhatsApp</button><button id="print">Print or save PDF</button><button id="savehtml">Save this report</button><button id="counts">Form counts (CSV)</button><button id="csv">Clean data (CSV)</button></div></div>
+<label id="drop"><input type="file" id="pick" accept=".xlsx,.xlsm"><b>Drop the telecaller Excel sheet here, or click to choose it</b><span>Use the sheet downloaded from the Google Form responses</span></label><div id="err" role="status"></div></header>
+<div class="shell"><aside><nav id="pages" aria-label="Report pages"></nav>
+<h3>Period</h3><div class="slice"><button data-p="all">All dates</button><button data-p="day">Latest day</button><button data-p="week">Last 7 days</button><button data-p="month">Latest month</button><button data-p="last">Month before</button></div>
+<h3>Custom dates</h3><div class="dates" id="custom"><label>From: <b id="from-d"></b><input type="date" id="from"></label><label>To: <b id="to-d"></b><input type="date" id="to"></label></div>
+<h3>Slicers</h3><details open class="sl"><summary><span>Telecaller</span><b id="people-v">All</b></summary><div class="opts" id="people"></div></details><details class="sl"><summary><span>Month</span><b id="s-mo-v">All</b></summary><div class="opts" id="s-mo"></div></details><details class="sl"><summary><span>Doctor</span><b id="s-d-v">All</b></summary><div class="opts" id="s-d"></div></details><details class="sl"><summary><span>Weekday</span><b id="s-w-v">All</b></summary><div class="opts" id="s-w"></div></details><p class="tiny">Doctor shows whole reports that name that doctor.</p><button id="clear" hidden>Clear filters</button></aside><main id="out"></main></div><div id="tip" hidden></div>
+<script id="pre" type="application/json"></script>
+<script>const PRISTINE=document.documentElement.outerHTML+'</body></html>';
+// Minimal .xlsx reader: browser + node, no dependencies
+async function inflateRaw(u8){const s=new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return new Uint8Array(await new Response(s).arrayBuffer())}
+async function unzip(buf){
+  const u=new Uint8Array(buf),d=new DataView(buf),td=new TextDecoder();let e=u.length-22;
+  while(e>=0&&d.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw new Error('This is not a valid .xlsx file.');
+  const n=d.getUint16(e+10,true);let p=d.getUint32(e+16,true);const out={};
+  for(let i=0;i<n;i++){const m=d.getUint16(p+10,true),cs=d.getUint32(p+20,true),nl=d.getUint16(p+28,true),xl=d.getUint16(p+30,true),cl=d.getUint16(p+32,true),lo=d.getUint32(p+42,true);
+    const name=td.decode(u.subarray(p+46,p+46+nl));
+    out[name]=async()=>{const s=lo+30+d.getUint16(lo+26,true)+d.getUint16(lo+28,true),raw=u.subarray(s,s+cs);return td.decode(m===0?raw:await inflateRaw(raw))};
+    p+=46+nl+xl+cl}
+  return out}
+const unesc=s=>s.replace(/&#x([0-9a-f]+);/gi,(_,h)=>String.fromCodePoint(parseInt(h,16))).replace(/&#(\d+);/g,(_,h)=>String.fromCodePoint(+h)).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&');
+const texts=x=>{let o='';for(const m of x.replace(/<rPh[\s\S]*?<\/rPh>/g,'').matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g))o+=unesc(m[1]);return o};
+const attr=(s,k)=>{const m=s.match(new RegExp('(?:^|\\s)'+k+'="([^"]*)"'));return m?unesc(m[1]):null};
+async function readXlsx(buf){
+  const z=await unzip(buf);if(!z['xl/workbook.xml'])throw new Error('This file has no Excel workbook inside.');
+  const wb=await z['xl/workbook.xml'](),rels=await z['xl/_rels/workbook.xml.rels'](),rm={};
+  for(const m of rels.matchAll(/<Relationship\s([^>]*)>/g))rm[attr(m[1],'Id')]=attr(m[1],'Target');
+  const ss=[];if(z['xl/sharedStrings.xml'])for(const m of (await z['xl/sharedStrings.xml']()).matchAll(/<si>([\s\S]*?)<\/si>|<si\/>/g))ss.push(texts(m[1]||''));
+  const sheets=[];
+  for(const m of wb.matchAll(/<sheet\s([^>]*)>/g)){
+    let t=rm[attr(m[1],'r:id')];t=t.startsWith('/')?t.slice(1):'xl/'+t;if(!z[t])continue;
+    const x=await z[t](),rows=[];
+    for(const r of x.matchAll(/<row\s([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)){
+      const row=[];
+      for(const c of (r[2]||'').matchAll(/<c\s([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)){
+        const ref=attr(c[1],'r'),ty=attr(c[1],'t');let col=0;for(const ch of ref.replace(/\d/g,''))col=col*26+ch.charCodeAt(0)-64;
+        const b=c[2]||'',v=b.match(/<v[^>]*>([\s\S]*?)<\/v>/);let val=null;
+        if(ty==='inlineStr')val=texts(b);else if(v){val=ty==='s'?ss[+v[1]]:(ty==='str'||ty==='e'||ty==='b')?unesc(v[1]):Number(v[1])}
+        row[col-1]=val===''?null:val}
+      rows.push({n:+attr(r[1],'r'),c:row})}
+    sheets.push({name:attr(m[1],'name'),rows})}
+  return sheets}
+
+// ---------- form definition (same order and wording as the Google Form) ----------
+const F=[
+['Leads and pipeline','leads','Total New Leads Allotted Today (All Sources)','totalnewleadsallotted',250],
+['Leads and pipeline','hot','Total HOT Leads in Pipeline','totalhotleads',100],
+['Calls','calls','Total Calls Today','totalcallstoday',400],
+['Calls','cNew','Total Calls on New Leads','totalcallsonnew',300],
+['Calls','cFu','Total Calls on Follow-up Leads','totalcallsonfollow',300],
+['Calls','conn','Total Connected Calls','totalconnectedcalls',300],
+['Calls','kNew','Total Connected from New Leads','totalconnectedfromnew',300],
+['Calls','kFu','Total Connected from Follow-up Leads','totalconnectedfromfollow',300],
+['Calls','dur','Total Call Duration','totalcallduration','dur'],
+['Calls','rnr','Total RNR Calls Today','totalrnr',300],
+['New leads contacted','nOld','Organic Primary (Old No.)','newcontactedorganicprimaryold',150],
+['New leads contacted','nNew','Organic Primary (New No.)','newcontactedorganicprimarynew',150],
+['New leads contacted','nWa','WhatsApp API Leads','newcontactedwhatsapp',150],
+['New leads contacted','nTawk','Tawk.to','newcontactedtawk',150],
+['Follow-up contacted','fOld','Organic Primary (Old No.)','followupcontactedorganicprimaryold',150],
+['Follow-up contacted','fNew','Organic Primary (New No.)','followupcontactedorganicprimarynew',150],
+['Follow-up contacted','fWa','WhatsApp API Leads','followupcontactedwhatsapp',150],
+['Follow-up contacted','fTawk','Tawk.to','followupcontactedtawk',150],
+['Follow-up contacted','fMail','Email','followupcontactedemail',150],
+['Follow-up contacted','fAd','Google Ad Campaign','followupcontactedgoogle',150],
+['Follow-up contacted','fRef','Client Referral','followupcontactedclientreferral',150],
+['Follow-up contacted','fDr','Dr. Referral','followupcontacteddrreferral',150],
+['Follow-up contacted','fRef2','Client Referral (asked again)','followupcontactedclientreferral',150],
+['Follow-up contacted','fPart','Referral Partner','followupcontactedreferralpartner',150],
+['Follow-up contacted','fWalk','Walk-In','followupcontactedwalkin',150],
+['Follow-up contacted','fTot','Total Follow-up Contacted Today','totalfollowupcontacted',300],
+['Chats','chIg','Total Chats from Instagram/Facebook','totalchatsfrominstagram',300],
+['Chats','chApi','Chat via WhatsApp API/Tawk','chatviawhatsapp',300],
+['Chats','chWa','Total WhatsApp Chats','totalwhatsappchats',300],
+['Appointments','ap','Total Appointments Scheduled Today','totalappointmentsscheduled',40],
+['Appointments','apNew','Total Appointments Booked (New Leads)','totalappointmentsbookednew',40],
+['Appointments','apFu','Total Appointments Booked (Follow-up)','totalappointmentsbookedfollow',40],
+['Appointments','conv','Total Appointment Conversion','totalappointmentconversion',40],
+['Bookings and sales','pFull','Total Paid Bookings (Full Price)','totalpaidbookingsfull',30],
+['Bookings and sales','pDisc','Total Paid Bookings (Discount Price)','totalpaidbookingsdiscount',30],
+['Bookings and sales','sale','Total Sale Value from Bookings','totalsalevalue','money'],
+['Bookings and sales','free','Total Free Bookings','totalfreebookings',30],
+['Bookings and sales','pre','Total Prepaid Bookings','totalprepaidbookings',30],
+['Bookings and sales','treat','Treatment','treatment',30],
+['Bookings and sales','done','Today Done','todaydone',30],
+['Bookings and sales','up','Upcoming Schedule','upcomingschedule',50],
+].map(a=>({sec:a[0],k:a[1],label:a[2],h:a[3],t:a[4]}));
+let DOCS=[]; // doctors are read from the sheet, so new doctors appear by themselves
+const day=n=>new Date(Math.round((n-25569)*864e5)).toISOString().slice(0,10);
+const serial=iso=>Date.parse(iso+'T00:00:00Z')/864e5+25569;
+const NAish=/^(n+[\s./]*a*[nqs]?a?|an|naq|none?|no|oo?n|ns|nq|-+|`+|\.)$/i;
+const blank=v=>v==null||String(v).trim()==='';
+// Each cleaner returns [value|null, problem|null]
+function cleanCount(v,cap){
+  if(blank(v))return[null,null];
+  let s=String(v).replace(/[`'’]/g,' ').trim();
+  if(s===''||NAish.test(s))return[null,null];
+  if(/^[o0\s]+$/i.test(s))return[0,null];
+  const glitch=/gl?i?tch|crm/i.test(s);
+  if(/\d\s*:\s*\d|\d\s*(h|mt|min)/i.test(s))return[null,'Time typed in a number field; left out'];
+  if(/\d\s*k\b/i.test(s))return[null,'Amount typed in a number field; left out'];
+  s=s.replace(/o(?=\d)|(?<=\d)o/gi,'0');
+  if(/\+.*=\s*\d/.test(s))s=s.split('=').pop();
+  const m=s.match(/-?\d+(\.\d+)?/);
+  if(!m)return[null,glitch?null:'Text instead of a number; left out'];
+  const n=+m[0];
+  if(n<0)return[null,'Negative number; left out'];
+  if(!Number.isInteger(n))return[null,'Decimal in a number field; left out'];
+  if(n>cap)return[null,(n>=500?'Looks like a rupee amount or typing mistake':'Too high to be real')+'; left out'];
+  if((s.match(/\d+/g)||[]).length>1&&/[+&]/.test(s))return[n,'Several numbers in one field; only the first is counted'];
+  return[n,null]}
+function cleanMoney(v){
+  if(blank(v))return[null,null];
+  const s=String(v).replace(/[₹`,]/g,'').trim();
+  if(NAish.test(s))return[null,null];if(/^[o0\s]+$/i.test(s))return[0,null];
+  let t=0,hit=false,as=false;
+  for(const m of s.matchAll(/(\d+(?:\.\d+)?)\s*(k)?/gi)){hit=true;let n=+m[1];if(m[2])n*=1e3;else if(n>0&&n<100){n*=1e3;as=true}t+=n}
+  if(!hit)return[null,'Text instead of an amount; left out'];
+  t=Math.round(t);
+  return[t,as?'Read as thousands (₹'+t.toLocaleString('en-IN')+')':t>1e5?'Very large sale; counted as typed, please verify':null]}
+function cleanDur(v){
+  if(blank(v))return[null,null];
+  if(typeof v==='number'&&v>0&&v<1)return[Math.round(v*1440),null];
+  const s=String(v).toLowerCase().replace(/\(?\s*crm\s*gl?i?tch\s*\)?/g,' ').replace(/`/g,'').trim().replace(/^(\d)\s+(\d\d)(?=\s*h)/,'$1:$2');
+  if(s===''||NAish.test(s)||s==='hrs')return[null,null];
+  if(/^\d+$/.test(s)){const n=+s;return n>480?[null,'Unreadable duration; left out']:[n<=6?n*60:n,null]}
+  let t=0,hit=false,odd=null;
+  for(const m of s.matchAll(/(\d+)\s*[:;]\s*(\d{1,2})|(\d+)[.,](\d{1,2})(?!\d)|(\d+)\s*h[a-z']*|(\d+)\s*,?\s*m[a-z]*/g)){
+    hit=true;
+    if(m[1]!=null)t+=+m[1]*60+ +m[2];
+    else if(m[3]!=null)t+=m[4].length===2&&+m[4]<60?+m[3]*60+ +m[4]:Math.round(+(m[3]+'.'+m[4])*60);
+    else if(m[5]!=null){const n=+m[5];if(n>=100){t+=Math.floor(n/100)*60+n%100;odd='Read as '+Math.floor(n/100)+'h '+n%100+'m'}else if(n>10){t+=n;odd='Read as '+n+' minutes'}else t+=n*60}
+    else t+=+m[6]}
+  if(!hit||t>480)return[null,'Unreadable duration; left out'];
+  return[t,odd]}
+function tsNum(v){if(typeof v==='number')return v;const m=String(v??'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?Date.UTC(+m[3],+m[2]-1,+m[1])/864e5+25569:null}
+const norm=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');
+
+function cleanWorkbook(sheets){
+  let sh=null,hi=-1;
+  for(const s of sheets){hi=s.rows.findIndex(r=>r.c.some(c=>norm(c)==='assignedname')&&r.c.some(c=>norm(c)==='date'));if(hi>=0){sh=s;break}}
+  if(!sh)throw new Error('I could not find the form responses in this file. It needs a sheet with the "Date" and "Assigned Name" columns from the Google Form.');
+  const H=[...sh.rows[hi].c].map(norm),cN=H.indexOf('assignedname'),cD=H.indexOf('date'),cT=H.indexOf('timestamp'),cR=H.findIndex(h=>h.startsWith('remarks'));
+  const hdr=[...sh.rows[hi].c].map(x=>String(x??'').trim());
+  for(let i=F.length-1;i>=0;i--)if(F[i].sec==='Doctors')F.splice(i,1);
+  DOCS=[];hdr.forEach((h,i)=>{if(/^dr[.\s]/i.test(h)&&!DOCS.some(d=>d.h===H[i]))DOCS.push({sec:'Doctors',k:'doc_'+H[i],label:h,h:H[i],t:20})});
+  F.splice(F.findIndex(f=>f.k==='conv')+1,0,...DOCS);
+  const cols={},missing=[];
+  for(const f of F){cols[f.k]=H.map((h,i)=>f.h==='treatment'?(h==='treatment'?i:-1):(f.sec==='Doctors'?h===f.h:h.startsWith(f.h))?i:-1).filter(i=>i>=0);
+    if(f.k==='fRef')cols[f.k]=cols[f.k].slice(0,1);if(f.k==='fRef2')cols[f.k]=cols[f.k].slice(1);
+    if(/^[nf](Old|New)$/.test(f.k)&&cols[f.k].length)f.label=hdr[cols[f.k][0]].replace(/^.*?contacted\s*[–-]\s*/i,'').replace(/\s*\(fill.*$/i,'');if(!cols[f.k].length)missing.push(f.label)}
+  const issues=[],recs=[];let raw=0;
+  for(const r of sh.rows.slice(hi+1)){
+    const c=r.c;if(blank(c[cN]))continue;raw++;
+    const name=String(c[cN]).trim().replace(/\s+/g,' '),ts=cT>=0?tsNum(c[cT]):null;let d=tsNum(c[cD]);
+    const add=(date,field,typed,what,sev)=>issues.push({row:r.n,date,name,field,typed:String(typed??''),what,sev:sev||'fix'});
+    const nums=F.flatMap(f=>cols[f.k].map(i=>c[i])).filter(x=>!blank(x)).map(Number);
+    if(nums.length>20&&nums[0]!==0&&nums.every(n=>n===nums[0])){add(ts?day(Math.floor(ts)):'','Whole row','all '+nums[0],'Test entry; row left out','drop');continue}
+    const td=ts==null?null:Math.floor(ts),shown=d!=null&&d>40000&&d<80000?day(d):String(c[cD]??'');
+    if(td!=null&&(d==null||d<td-300||d>td)){add(day(td),'Date',shown,'Date is impossible for when it was submitted; used the submission date '+day(td));d=td}
+    if(d==null||d<40000){add('','Date',c[cD],'No usable date; row left out','drop');continue}
+    d=Math.floor(d);
+    if(td!=null&&td-d>14){add(day(td),'Date',shown,'Submitted '+(td-d)+' days after the date typed; used the submission date, please verify','check');d=td}
+    const o={row:r.n,d,date:day(d),name,late:td==null?0:td-d,ts:ts||0,v:{},gl:{},rem:cR>=0&&!blank(c[cR])?String(c[cR]).trim():''};
+    for(const f of F){let best=null;
+      for(const i of cols[f.k]){const v=c[i],[n,p]=f.t==='dur'?cleanDur(v):f.t==='money'?cleanMoney(v):cleanCount(v,f.t);
+        if(/gl?i?tch/i.test(String(v)))o.gl[f.k]=1;
+        if(p&&f.k!=='conv')add(o.date,f.label,v,p,/verify/.test(p)?'check':'fix');
+        if(f.k==='pFull'&&typeof n!=='number'&&/^\d+$/.test(String(v))&&+v>=100)o.rupee=+v;
+        if(n!=null)best=best==null?n:Math.max(best,n)}
+      o.v[f.k]=best}
+    if(o.v.ap==null&&(o.v.apNew!=null||o.v.apFu!=null))o.v.ap=(o.v.apNew||0)+(o.v.apFu||0);
+    recs.push(o)}
+  // duplicates
+  const by={};recs.forEach(o=>(by[o.d+'|'+o.name]??=[]).push(o));
+  const drop=new Set(),core=['leads','calls','cNew','cFu','conn','kNew','kFu','rnr'];
+  for(const g of Object.values(by))if(g.length>1){g.sort((a,b)=>a.ts-b.ts);
+    for(let i=1;i<g.length;i++){const a=g[i-1],b=g[i],same=core.every(k=>a.v[k]===b.v[k]);
+      if(same)drop.add(a);
+      issues.push({row:b.row,date:b.date,name:b.name,field:'Whole row',typed:'second report for the day',what:same?'Same report sent twice; only the last one is counted':'Two different reports for one day; both counted, one probably has the wrong date',sev:same?'drop':'check'})}}
+  const out=recs.filter(o=>!drop.has(o)).sort((a,b)=>a.d-b.d||a.name.localeCompare(b.name));
+  if(!out.length)throw new Error('The sheet was found, but it has no usable reports in it.');
+  return{recs:out,issues,raw,missing,sheet:sh.name}}
+
+// ---------- figures ----------
+const sum=(R,k)=>R.reduce((a,r)=>a+(r.v[k]||0),0);
+const filled=(R,k)=>R.filter(r=>r.v[k]!=null).length;
+function stats(R){
+  const days=new Set(R.map(r=>r.name+r.d)).size;
+  // connect rate: only reports where calls are reliable (no CRM-glitch note, connected not above calls)
+  const cr=R.filter(r=>r.v.calls>0&&r.v.conn!=null&&!r.gl.calls&&!r.gl.conn&&r.v.conn<=r.v.calls);
+  const rr=R.filter(r=>r.v.calls>0&&r.v.rnr>0&&!r.gl.calls&&r.v.rnr<=r.v.calls);
+  const lr=R.filter(r=>r.v.leads!=null&&!r.gl.leads);
+  const q=(X,a,b)=>{const d=sum(X,b);return d?sum(X,a)/d*100:null};
+  const o={n:R.length,days,crate:q(cr,'conn','calls'),crN:cr.length,rrate:q(rr,'rnr','calls'),cvr:q(lr,'apNew','leads'),
+    callsDay:filled(R,'calls')?sum(R,'calls')/filled(R,'calls'):null,durDay:filled(R,'dur')?sum(R,'dur')/filled(R,'dur'):null};
+  for(const f of F)o[f.k]=filled(R,f.k)?sum(R,f.k):null;
+  o.perAp=o.ap&&o.sale!=null?o.sale/o.ap:null;return o}
+function missingReports(R){ // days when the team reported but this person did not, between their first and last report
+  const all=[...new Set(R.map(r=>r.d))].sort((a,b)=>a-b),m={};
+  for(const n of new Set(R.map(r=>r.name))){const s=new Set(R.filter(r=>r.name===n).map(r=>r.d)),a=Math.min(...s),b=Math.max(...s);m[n]={first:a,last:b,sent:s.size,gap:all.filter(d=>d>=a&&d<=b&&!s.has(d)&&(new Date((d-25569)*864e5)).getUTCDay()!==0)}}
+  return m}
+const THEMES=[['RNR / not picking up',/rnr|not respons/i],['Fake or poor-quality leads',/fake|not good/i],['Payment pending or delayed',/pending|delay|yet to make payment/i],['Rude or difficult patients',/rude|lazy|illitrate/i],['Cancelled or rescheduled',/cancel|reschedul/i],['CRM glitch',/glitch/i]];
+
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const nf=n=>n==null?'–':Math.round(n).toLocaleString('en-IN'),n1=n=>n==null?'–':(Math.round(n*10)/10).toLocaleString('en-IN'),pc=n=>n==null?'–':n1(n)+'%',rs=n=>n==null?'–':'₹'+nf(n);
+const rsS=n=>n>=1e7?'₹'+(n/1e7).toFixed(2)+' Cr':n>=1e5?'₹'+(n/1e5).toFixed(2)+' L':n>=1e4?'₹'+(n/1e3).toFixed(1)+'K':rs(n);
+const hm=m=>m==null?'–':Math.floor(Math.round(m)/60)+'h '+String(Math.round(m)%60).padStart(2,'0')+'m';
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const WF=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],wi=iso=>(new Date(iso+'T00:00:00Z').getUTCDay()+6)%7,dn=iso=>iso?WF[wi(iso)].slice(0,3)+', '+ +iso.slice(8)+' '+MON[+iso.slice(5,7)-1]+' '+iso.slice(0,4):'–',ds=iso=>WF[wi(iso)].slice(0,3)+', '+dp(iso),dp=iso=>+iso.slice(8)+' '+MON[+iso.slice(5,7)-1];
+const fmt=(f,n)=>n==null?'–':f.t==='money'?rs(n):f.t==='dur'?hm(n):nf(n);
+let D=null,RAW=null,fileName='';
+const LIVE=Object.create(null);
+const table=(head,rows,cls)=>`<div class="scroll"><table class="${cls||''}"><thead><tr>${head.map((h,i)=>`<th${i?' class="n"':''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr${r.cls?` class="${r.cls}"`:''}>${(r.c||r).map((c,i)=>`<td${i?' class="n"':''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const txtTable=(head,rows)=>table(head,rows,'txt');
+function nice(m){if(m<=0)return 1;const p=10**Math.floor(Math.log10(m));for(const k of[1,2,3,4,5,6,8,10])if(k*p>=m)return k*p}
+function columns(title,data,f,axis){
+  const W=520,H=190,L=46,B=24,T=22,mx=nice(Math.max(...data.map(d=>d.v||0))),bw=(W-L-6)/data.length,w=Math.min(24,Math.max(2,bw-2)),y=v=>T+(H-T-B)*(1-v/mx),step=Math.ceil(data.length/9),hi=data.reduce((a,d,i)=>(d.v||0)>(data[a].v||0)?i:a,0);
+  let g='';for(const t of[0,.5,1])g+=`<line x1="${L}" x2="${W}" y1="${y(mx*t)}" y2="${y(mx*t)}" class="grid"/><text x="${L-6}" y="${y(mx*t)+4}" text-anchor="end">${axis(mx*t)}</text>`;
+  data.forEach((d,i)=>{const x=L+4+bw*i+(bw-w)/2,yy=y(d.v||0),h=y(0)-yy,r=Math.min(4,h,w/2);
+    if(h>0)g+=`<path class="bar" d="M${x},${y(0)}V${yy+r}Q${x},${yy} ${x+r},${yy}H${x+w-r}Q${x+w},${yy} ${x+w},${yy+r}V${y(0)}Z"/>`;
+    if(data.length<=9||i===hi)g+=`<text x="${x+w/2}" y="${yy-5}" text-anchor="middle" class="val">${f(d.v)}</text>`;
+    if(i%step===0)g+=`<text x="${x+w/2}" y="${H-7}" text-anchor="middle">${esc(d.l)}</text>`;
+    g+=`<rect class="hit" x="${L+4+bw*i}" y="${T}" width="${bw}" height="${H-T-B}" data-tip="${esc(d.full||d.l)}: ${esc(f(d.v))}"/>`});
+  return`<figure><figcaption>${title}</figcaption><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}">${g}</svg></figure>`}
+function bars(title,sub,data,f){
+  const mx=Math.max(...data.map(d=>d.v||0))||1;
+  return`<figure><figcaption>${title}<small>${sub}</small></figcaption><div class="hb">${data.map(d=>`<div data-tip="${esc(d.l)}: ${esc(f(d.v))}"><span>${esc(d.l)}</span><i><b style="width:${(d.v||0)/mx*100}%"></b></i><em>${f(d.v)}</em></div>`).join('')}</div></figure>`}
+function buckets(R){
+  const a=R[0].d,b=R[R.length-1].d,span=b-a+1,g=new Map();
+  const mode=span<=31?'day':span<=100?'week':'month';
+  for(const r of R){let k,l,full;if(mode==='day'){k=r.date;l=WF[wi(k)].slice(0,3)+' '+ +k.slice(8);full=dn(k)}else if(mode==='month'){k=r.date.slice(0,7);l=MON[+k.slice(5)-1];full=l+' '+k.slice(0,4)}else{const w=r.d-((new Date((r.d-25569)*864e5).getUTCDay()+6)%7);k=day(w);l=dp(k);full='Week from '+dn(k)}
+    if(!g.has(k))g.set(k,{k,l,full,R:[]});g.get(k).R.push(r)}
+  return{mode,list:[...g.values()].map(x=>({...x,s:stats(x.R)}))}}
+function findings(R,s,B,ag,mi,per){
+  const o=[],add=(t,h,b)=>o.push({t,h,b}),multi=ag.length>1;
+  if(s.leads)add('info',`${n1(s.cvr)} appointments from every 100 new leads`,`${nf(s.leads)} new leads were allotted and ${nf(s.apNew)} appointments were booked from them. Follow-ups added ${nf(s.apFu)} more.`);
+  if(multi&&s.ap){const t=[...ag].sort((a,b)=>b.s.ap-a.s.ap)[0];add('good',`${esc(t.n)} booked the most: ${nf(t.s.ap)} appointments`,`That is ${pc(t.s.ap/s.ap*100)} of all appointments, from ${t.s.n} reports (${n1(t.s.ap/t.s.n)} per report).`);
+    const c=ag.filter(a=>a.s.leads>=100&&a.s.cvr!=null).sort((a,b)=>b.s.cvr-a.s.cvr);if(c.length>1){const x=c[0],z=c[c.length-1];add('info',`New-lead booking ranges from ${n1(z.s.cvr)} to ${n1(x.s.cvr)} per 100 leads`,`Best is ${esc(x.n)}, lowest is ${esc(z.n)}. Only telecallers with 100 or more leads are compared. Lead quality may differ between people.`)}}
+  const full=B.mode==='month'?B.list.filter(b=>b.R.length>=20):[];
+  if(full.length>=3){const c=[...full].sort((a,b)=>b.s.cvr-a.s.cvr),l=full[full.length-1];add('info',`${c[0].full} was the best month for turning leads into bookings`,`${n1(c[0].s.cvr)} per 100 leads, against ${n1(c[c.length-1].s.cvr)} in ${c[c.length-1].full}. ${l===c[0]?'':`The latest month, ${l.full}, is at ${n1(l.s.cvr)}. `}The people reporting change from month to month, which affects this.`);
+    const a=[...full].sort((x,y)=>y.R.length-x.R.length)[0];if(l.R.length<a.R.length*.6)add('warn',`Fewer reports are coming in`,`${l.R.length} reports in ${l.full} from ${new Set(l.R.map(r=>r.name)).size} telecallers, against ${a.R.length} from ${new Set(a.R.map(r=>r.name)).size} in ${a.full}. Lower totals may only mean fewer people reporting.`)}
+  if(s.crate!=null)add('info',`${pc(s.crate)} of calls were connected`,`Based on ${s.crN} of ${s.n} reports. Reports noting a CRM glitch in the call figures, or showing more connected calls than calls, are left out of this rate.`);
+  const both=R.filter(r=>r.v.leads!=null&&r.v.cNew!=null),short=both.filter(r=>r.v.cNew<r.v.leads);
+  if(short.length){const g=short.reduce((a,r)=>a+r.v.leads-r.v.cNew,0);add('warn',`About ${nf(g)} new leads may not have been called the same day`,`In ${short.length} of ${both.length} reports that filled both fields, calls on new leads were lower than new leads allotted.`)}
+  const bs=R.filter(r=>r.v.ap>0&&r.v.sale==null),z=R.filter(r=>r.rupee&&r.v.sale==null);
+  if(bs.length)add('warn',`${bs.length} reports have appointments but no sale value`,`Sales are understated if money was collected.${z.length?` Also, ${z.length} reports with no sale value have an amount (${rs(z.reduce((a,r)=>a+r.rupee,0))} in all) typed in the paid bookings field instead. It is not added to sales.`:''}`);
+  const big=R.filter(r=>r.v.sale>1e5);if(big.length)add('warn',`${rs(big.reduce((a,r)=>a+r.v.sale,0))} of sales comes from ${big.length} very large ${big.length>1?'entries':'entry'}`,`${big.map(r=>`${esc(r.name)}, ${dn(r.date)}: ${rs(r.v.sale)} (row ${r.row})`).join('; ')}. Without ${big.length>1?'them':'it'}, total sales would be ${rs(s.sale-big.reduce((a,r)=>a+r.v.sale,0))}. Please verify.`);
+  const gl=R.filter(r=>Object.keys(r.gl).length);if(gl.length)add('warn',`CRM glitch noted in ${gl.length} reports`,`Call or lead figures on those days are probably too low or estimated.`);
+  const gaps=Object.entries(mi).filter(e=>e[1].gap.length).sort((a,b)=>b[1].gap.length-a[1].gap.length);
+  if(gaps.length&&per>1)add('warn',`${nf(gaps.reduce((a,e)=>a+e[1].gap.length,0))} daily reports are missing`,`Most are from ${gaps.slice(0,3).map(e=>`${esc(e[0])} (${e[1].gap.length})`).join(', ')}. This counts days when someone on the team reported but this person did not. Leave days are included, Sundays are not.`);
+  return o}
+const isoDay=t=>String(t).replace(/\b20\d\d-\d\d-\d\d\b/g,m=>dn(m));
+function detail(R,P,s,ag,names,from,to,who){
+  const B=buckets(R),span=serial(to)-serial(from)+1,inA=r=>!ST.a.size||ST.a.has(r.name);
+  const pf=day(serial(from)-span),pt=day(serial(from)-1),Q=D.recs.filter(r=>r.date>=pf&&r.date<=pt&&inA(r)&&passes(r)),q=!ST.mo.size&&D.recs[0].date<=pf&&Q.length?stats(Q):null;
+  const all=missingReports(P),mi=Object.fromEntries(Object.entries(all).filter(e=>!ST.a.size||ST.a.has(e[0])));
+  const iss=D.issues.filter(i=>(!i.date||(i.date>=from&&i.date<=to))&&(!ST.a.size||ST.a.has(i.name))&&(!ST.mo.size||!i.date||ST.mo.has(i.date.slice(0,7))));
+  const delta=(k,f)=>{if(!q||q[k]==null||s[k]==null)return'';const d=s[k]-q[k];return`<small>${d===0?'Same as':(d>0?'▲ ':'▼ ')+f(Math.abs(d))+(d>0?' more than':' less than')} previous ${span===1?'day':span+' days'}</small>`};
+  const tile=(l,k,f)=>`<div class="tile"><span>${l}</span><strong>${f(s[k])}</strong>${delta(k,f)}</div>`;
+  const title=(from===to?dn(from):dn(from)+' to '+dn(to))+(who?' · '+esc(who):'');
+  let h=`<section><h2>Summary</h2><p class="sub">${title} · ${s.n} reports from ${names.length} telecaller${names.length>1?'s':''}</p><div class="tiles">
+  ${tile('New leads allotted','leads',nf)}${tile('Total calls','calls',nf)}${tile('Connect rate','crate',pc)}${tile('Appointments','ap',nf)}${tile('Booked per 100 new leads','cvr',n1)}${tile('Sale value','sale',rsS)}</div>
+  <h3>What stands out</h3><ul class="find">${findings(R,s,B,ag,mi,span).map(f=>`<li class="${f.t}"><b>${f.t==='warn'?'<i>Check</i> ':''}${f.h}</b><span>${f.b}</span></li>`).join('')}</ul></section>`;
+  if(B.list.length>1){const un={day:'day',week:'week',month:'month'}[B.mode],m=k=>B.list.map(b=>({l:b.l,full:b.full,v:b.s[k]})),ax=n=>n>=1e5?n1(n/1e5)+'L':n>=1e4?n1(n/1e3)+'K':n1(n);
+    h+=`<section><h2>Trend by ${un}</h2>${B.mode==='month'?'<p class="sub">The first and last month may be part months.</p>':''}<div class="figs">${columns('New leads allotted',m('leads'),nf,ax)}${columns('Appointments',m('ap'),nf,ax)}${columns('Booked per 100 new leads',m('cvr'),n1,ax)}${columns('Sale value',m('sale'),rsS,n=>n?(n>=1e5?'₹'+n1(n/1e5)+'L':rsS(n)):'0')}</div>
+    ${table([un[0].toUpperCase()+un.slice(1),'Reports','New leads','Calls','Connected','Connect rate','RNR','Appts','From new','From follow-up','Per 100 leads','Sale value'],B.list.map(b=>[b.full,b.s.n,nf(b.s.leads),nf(b.s.calls),nf(b.s.conn),pc(b.s.crate),nf(b.s.rnr),nf(b.s.ap),nf(b.s.apNew),nf(b.s.apFu),n1(b.s.cvr),rs(b.s.sale)]))}</section>`}
+  const by=k=>[...ag].filter(a=>a.s[k]!=null).sort((a,b)=>b.s[k]-a.s[k]).map(a=>({l:a.n,v:a.s[k]}));
+  h+=`<section><h2>Telecaller performance</h2>${ag.length>1?`<div class="figs three">${bars('Appointments','Total booked',by('ap'),nf)}${bars('Booked per 100 new leads','Bookings from new leads ÷ new leads',by('cvr'),n1)}${bars('Connect rate','Connected ÷ total calls',by('crate'),pc)}</div>`:''}
+  ${table(['Telecaller','Reports','New leads','Calls','Calls per report','Connect rate','Talk time per report','RNR','Appts','From new','From follow-up','Per 100 leads','Sale value','Sale per appt'],[...ag].sort((a,b)=>b.s.ap-a.s.ap).map(a=>[esc(a.n),a.s.n,nf(a.s.leads),nf(a.s.calls),nf(a.s.callsDay),pc(a.s.crate),hm(a.s.durDay),nf(a.s.rnr),nf(a.s.ap),nf(a.s.apNew),nf(a.s.apFu),n1(a.s.cvr),rs(a.s.sale),rs(a.s.perAp)]).concat(ag.length>1?[{cls:'tot',c:['Team',s.n,nf(s.leads),nf(s.calls),nf(s.callsDay),pc(s.crate),hm(s.durDay),nf(s.rnr),nf(s.ap),nf(s.apNew),nf(s.apFu),n1(s.cvr),rs(s.sale),rs(s.perAp)]}]:[]))}
+  <p class="note">Appointments are taken as typed. The two parts may not add up to the total, because telecallers often fill them differently. All figures are self-reported in the form.</p></section>`;
+  // full form
+  const secs=[...new Set(F.map(f=>f.sec))];
+  h+=`<section><h2>Every form field</h2><p class="sub">Same order as the Google Form. “Filled in” is the share of reports with a usable figure. NA or blank is not counted as filled in.</p>
+  ${table(['Form field','Total','Average','Filled in',...(ag.length>1?names.map(esc):[])],secs.flatMap(sec=>[{cls:'sec',c:[sec,'','','',...(ag.length>1?names.map(()=>''):[])]},...F.filter(f=>f.sec===sec).map(f=>{const n=filled(R,f.k),skip=f.k==='conv';return[esc(f.label),skip?'–':fmt(f,n?sum(R,f.k):null),skip?'–':n?(f.t==='money'?rs(sum(R,f.k)/n):f.t==='dur'?hm(sum(R,f.k)/n):n1(sum(R,f.k)/n)):'–',pc(n/R.length*100),...(ag.length>1?ag.map(a=>skip||!filled(a.R,f.k)?'–':fmt(f,sum(a.R,f.k))):[])]})]),'wide')}
+  <p class="note">Average is per report that filled the field. “Total Appointment Conversion” is not totalled because telecallers type counts, percentages and amounts in it; use “Booked per 100 new leads” instead. HOT leads and upcoming schedule are running counts, so read the average, not the total. The form asks for Client Referral twice, so both answers are shown.</p></section>`;
+  const docs=DOCS.map(f=>({l:f.label,v:sum(R,f.k)})).sort((a,b)=>b.v-a.v),dt=docs.reduce((a,d)=>a+d.v,0),th=THEMES.map(([l,x])=>({l,v:R.filter(r=>x.test(r.rem)).length})).sort((a,b)=>b.v-a.v),
+  src=F.filter(f=>/contacted$/.test(f.sec)&&f.k!=='fTot'&&f.k!=='fRef2').map(f=>({l:(f.sec[0]==='N'?'New: ':'Follow-up: ')+f.label.replace(/ \((Old|New) No.*/,' ($1)'),v:sum(R,f.k)})).sort((a,b)=>b.v-a.v).filter(d=>d.v);
+  h+=`<section><h2>Doctors, sources and remarks</h2><div class="figs three">${bars('Appointments by doctor',dt+' named, against '+nf(s.ap)+' appointments',docs,nf)}${src.length?bars('Contacts by source','As filled in; many reports say NA',src,nf):''}${bars('Remarks and objections','Reports mentioning each',th,nf)}</div></section>`;
+  if(span>1)h+=`<section><h2>Reports received</h2><p class="sub">Missing days are days when someone on the team reported but this person did not, between their first and last report in this period. Sundays are left out. Leave days are included.</p>
+  ${table(['Telecaller','First report','Last report','Days reported','Missing days','Sent after the day'],Object.entries(mi).sort((a,b)=>b[1].gap.length-a[1].gap.length).map(([n,m])=>[esc(n),dn(day(m.first)),dn(day(m.last)),m.sent,m.gap.length,R.filter(r=>r.name===n&&r.late>0).length]))}</section>`;
+  if(span<=31)h+=`<section><h2>Report by report</h2>${table(['Date','Telecaller','New leads','Calls','Connected','Talk time','RNR','Appts','From new','From follow-up','Sale value','Remarks'],[...R].reverse().map(r=>[ds(r.date),esc(r.name),nf(r.v.leads),nf(r.v.calls),nf(r.v.conn),hm(r.v.dur),nf(r.v.rnr),nf(r.v.ap),nf(r.v.apNew),nf(r.v.apFu),rs(r.v.sale),esc(r.rem)]),'log')}</section>`;
+  h+=`<section><h2>Entries to check</h2><p class="sub">${iss.length} entries were corrected, left out or need a look. Row is the row number in your Excel sheet, so each can be fixed at the source.</p>${iss.length?`<details${iss.length<=15?' open':''}><summary>Show all ${iss.length}</summary>${txtTable(['Row','Date','Telecaller','Field','Typed','What the report did'],[...iss].sort((a,b)=>(b.sev==='check')-(a.sev==='check')||b.row-a.row).map(i=>[i.row,i.date?dn(i.date):'–',esc(i.name),esc(i.field),esc(isoDay(i.typed)),(i.sev==='check'?'<b>Please verify.</b> ':'')+esc(isoDay(i.what))]))}</details>`:''}</section>`;
+  return h}
+// ---------- dashboard ----------
+const ST={page:'over',m:'ap',f:'leads',ct:'col',a:new Set(),mo:new Set(),d:new Set(),w:new Set(),b:null};
+const PAGES=[['over','Overview'],['form','Form counts'],['people','Telecallers'],['calls','Calls'],['sales','Appointments and sales'],['full','Detailed report']];
+const axN=n=>n>=1e5?n1(n/1e5)+'L':n>=1e4?n1(n/1e3)+'K':n1(n),axR=n=>n?'₹'+axN(n):'0';
+const MEAS=[['leads','New leads',nf,axN],['calls','Total calls',nf,axN],['crate','Connect rate',pc,n=>n1(n)+'%'],['ap','Appointments',nf,axN],['cvr','Booked per 100 new leads',n1,axN],['sale','Sale value',rsS,axR]];
+const modeOf=(f,t)=>{const n=serial(t)-serial(f)+1;return n<=31?'day':n<=100?'week':'month'};
+function bkey(r,mode){if(mode==='day')return{k:r.date,l:WF[wi(r.date)].slice(0,3)+' '+ +r.date.slice(8),full:dn(r.date)};if(mode==='month'){const l=MON[+r.date.slice(5,7)-1];return{k:r.date.slice(0,7),l,full:l+' '+r.date.slice(0,4)}}
+  const k=day(r.d-((new Date((r.d-25569)*864e5).getUTCDay()+6)%7));return{k,l:dp(k),full:'Week from '+dn(k)}}
+function group(R,mode){const g=new Map();for(const r of R){const b=bkey(r,mode);if(!g.has(b.k))g.set(b.k,{...b,R:[]});g.get(b.k).R.push(r)}return[...g.values()].sort((a,b)=>a.k<b.k?-1:1).map(x=>({...x,s:stats(x.R)}))}
+function bounds(k,mode,f,t){let a=k,z=k;if(mode==='week')z=day(serial(k)+6);if(mode==='month'){a=k+'-01';z=day(serial(day(serial(a)+31).slice(0,8)+'01')-1)}return[a<f?f:a,z>t?t:z]}
+const act=(kind,v,on,label)=>`data-${kind}="${esc(v)}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${esc(label)}"`;
+// one or two stacked series; a click filters the whole page
+function trend(title,data,series,ax,sel){
+  const W=620,H=230,L=52,B=26,T=22,tot=d=>series.reduce((a,x)=>a+(d.s[x.k]||0),0),mx=nice(Math.max(...data.map(tot))),bw=(W-L-6)/data.length,w=Math.min(24,Math.max(3,bw-3)),y=v=>T+(H-T-B)*(1-v/mx),step=Math.ceil(data.length/10),hi=data.reduce((a,d,i)=>tot(d)>tot(data[a])?i:a,0);
+  let g='';for(const t of[0,.5,1])g+=`<line x1="${L}" x2="${W}" y1="${y(mx*t)}" y2="${y(mx*t)}" class="grid"/><text x="${L-6}" y="${y(mx*t)+4}" text-anchor="end">${ax(mx*t)}</text>`;
+  data.forEach((d,i)=>{const x=L+4+bw*i+(bw-w)/2;let base=y(0),top=base;const parts=series.filter(q=>d.s[q.k]>0);
+    parts.forEach((q,j)=>{const last=j===parts.length-1,h=(d.s[q.k]/mx)*(H-T-B),yy=base-h,r=last?Math.min(4,h,w/2):0,b=base-(j?2:0);if(b>yy)g+=`<path class="s${series.indexOf(q)+1}${sel&&sel!==d.k?' dim':''}" d="M${x},${b}V${yy+r}Q${x},${yy} ${x+r},${yy}H${x+w-r}Q${x+w},${yy} ${x+w},${yy+r}V${b}Z"/>`;base=yy;top=yy});
+    if(data.length<=10||i===hi||sel===d.k)g+=`<text x="${x+w/2}" y="${top-6}" text-anchor="middle" class="val">${series[0].f(tot(d))}</text>`;
+    if(i%step===0)g+=`<text x="${x+w/2}" y="${H-8}" text-anchor="middle">${esc(d.l)}</text>`;
+    const tipt=d.full+': '+series.map(q=>(series.length>1?q.l+' ':'')+q.f(d.s[q.k])).join(', ');
+    g+=`<rect class="hit" x="${L+4+bw*i}" y="${T-14}" width="${bw}" height="${H-T-B+34}" data-tip="${esc(tipt)}" ${act('b',d.k,sel===d.k,'Filter to '+tipt)}/>`});
+  const leg=series.length>1?`<div class="leg">${series.map((q,i)=>`<span><i class="k${i+1}"></i>${q.l}</span>`).join('')}</div>`:'';
+  return`<figure class="card wide2"><figcaption>${title}</figcaption>${leg}<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${title}">${g}</svg></figure>`}
+function rank(title,sub,data,f,pick){const mx=Math.max(...data.map(d=>d.v||0))||1;
+  return`<figure class="card"><figcaption>${title}${sub?`<small>${sub}</small>`:''}</figcaption><div class="hb">${data.map(d=>`<div class="${pick?'pick':''}${pick&&ST.a.size&&!ST.a.has(d.l)?' dim':''}" data-tip="${esc(d.l)}: ${esc(f(d.v))}" ${pick?act('a',d.l,ST.a.has(d.l),'Filter to '+d.l):''}><span>${esc(d.l)}</span><i><b style="width:${(d.v||0)/mx*100}%"></b></i><em>${f(d.v)}</em></div>`).join('')||'<p class="note">No figures for this selection.</p>'}</div></figure>`}
+const RAMP=['#cce3fd','#9dc8f7','#6aabf1','#338ced','#2370cd','#1757ac','#0e3d7e'];
+const WD=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],wd=r=>String((new Date((r.d-25569)*864e5).getUTCDay()+6)%7);
+// line or area trend; needs two or more points
+function line(title,data,q,ax,sel,area,extra){
+  if(data.length<2)return trend(title,data,[q],ax,sel).replace('</figcaption>',(extra||'')+'</figcaption>');
+  const W=620,H=230,L=52,B=26,T=22,mx=nice(Math.max(...data.map(d=>d.s[q.k]||0))),bw=(W-L-6)/data.length,X=i=>L+4+bw*(i+.5),y=v=>T+(H-T-B)*(1-v/mx),step=Math.ceil(data.length/10),hi=data.reduce((a,d,i)=>(d.s[q.k]||0)>(data[a].s[q.k]||0)?i:a,0);
+  let g='',pts=data.map((d,i)=>d.s[q.k]==null?null:[X(i),y(d.s[q.k])]);
+  for(const t of[0,.5,1])g+=`<line x1="${L}" x2="${W}" y1="${y(mx*t)}" y2="${y(mx*t)}" class="grid"/><text x="${L-6}" y="${y(mx*t)+4}" text-anchor="end">${ax(mx*t)}</text>`;
+  const runs=[];let cur=[];for(const p of pts){if(p)cur.push(p);else if(cur.length){runs.push(cur);cur=[]}}if(cur.length)runs.push(cur);
+  for(const u of runs){const p=u.map(a=>a.join()).join('L');if(area)g+=`<path class="area" d="M${u[0][0]},${y(0)}L${p}L${u[u.length-1][0]},${y(0)}Z"/>`;g+=`<path class="ln" d="M${p}"/>`}
+  data.forEach((d,i)=>{const p=pts[i];if(p&&(data.length<=16||sel===d.k))g+=`<circle class="dot${sel&&sel!==d.k?' dim':''}" cx="${p[0]}" cy="${p[1]}" r="4.5"/>`;
+    if(p&&(data.length<=10||i===hi||sel===d.k))g+=`<text x="${p[0]}" y="${p[1]-10}" text-anchor="middle" class="val">${q.f(d.s[q.k])}</text>`;
+    if(i%step===0)g+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle">${esc(d.l)}</text>`;
+    const tp=d.full+': '+q.f(d.s[q.k]);g+=`<rect class="hit" x="${L+4+bw*i}" y="${T-14}" width="${bw}" height="${H-T-B+34}" data-tip="${esc(tp)}" ${act('b',d.k,sel===d.k,'Filter to '+tp)}/>`});
+  return`<figure class="card wide2"><figcaption>${title}${extra||''}</figcaption><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${title}">${g}</svg></figure>`}
+function donut(title,sub,data,f,mid){
+  const all=data.reduce((a,d)=>a+(d.v||0),0);if(!all)return`<figure class="card"><figcaption>${title}<small>${sub}</small></figcaption><p class="note">No figures for this selection.</p></figure>`;
+  let a=-Math.PI/2;const R=78,r0=50,C=90,pt=(r,t)=>`${(C+r*Math.cos(t)).toFixed(2)},${(C+r*Math.sin(t)).toFixed(2)}`,share=d=>pc(d.v/all*100);
+  const live=data.filter(d=>d.v>0),g=data.map((d,i)=>{if(!(d.v>0))return'';const z=a+d.v/all*2*Math.PI,b=live.length===1?a+2*Math.PI-1e-3:z,big=b-a>Math.PI?1:0,p=`<path class="pc p${i+1}" d="M${pt(R,a)}A${R},${R} 0 ${big} 1 ${pt(R,b)}L${pt(r0,b)}A${r0},${r0} 0 ${big} 0 ${pt(r0,a)}Z" data-tip="${esc(d.l)}: ${esc(f(d.v))} (${share(d)})"/>`;a=z;return p}).join('');
+  return`<figure class="card"><figcaption>${title}<small>${sub}</small></figcaption><div class="pie"><svg viewBox="0 0 180 180" role="img" aria-label="${title}">${g}<text x="90" y="90" text-anchor="middle" class="mid">${f(all)}</text><text x="90" y="107" text-anchor="middle">${mid}</text></svg><ul>${data.map((d,i)=>`<li><i class="p${i+1}"></i><span>${esc(d.l)}</span><b>${share(d)}</b><em>${f(d.v||0)}</em></li>`).join('')}</ul></div></figure>`}
+function scatter(title,sub,pts,fx,fy,lx,ly){
+  pts=pts.filter(p=>p.x!=null&&p.y!=null);if(!pts.length)return'';
+  const W=620,H=270,L=46,B=42,T=16,mx=nice(Math.max(...pts.map(p=>p.x))*1.08),my=nice(Math.max(...pts.map(p=>p.y))*1.08),X=v=>L+(W-L-70)*v/mx,Y=v=>T+(H-T-B)*(1-v/my);let g='';
+  for(const t of[0,.5,1])g+=`<line x1="${L}" x2="${W-70}" y1="${Y(my*t)}" y2="${Y(my*t)}" class="grid"/><text x="${L-6}" y="${Y(my*t)+4}" text-anchor="end">${fy(my*t)}</text><text x="${X(mx*t)}" y="${H-24}" text-anchor="middle">${fx(mx*t)}</text>`;
+  g+=`<text x="${(L+W-70)/2}" y="${H-5}" text-anchor="middle">${lx}</text>`;const used=[];
+  for(const p of[...pts].sort((a,b)=>b.y-a.y)){const x=X(p.x),y=Y(p.y),off=ST.a.size&&!ST.a.has(p.l),w=p.l.length*6.4,free=[[x+9,y+4,'start',x+9],[x-9,y+4,'end',x-9-w],[x,y-10,'middle',x-w/2],[x,y+18,'middle',x-w/2]].find(c=>c[3]>L&&c[1]<H-B+2&&!used.some(u=>Math.abs(u[1]-c[1])<13&&c[3]<u[0]+u[2]&&u[0]<c[3]+w)&&!pts.some(q=>q!==p&&X(q.x)>c[3]-6&&X(q.x)<c[3]+w+6&&Math.abs(Y(q.y)-c[1]+4)<9));
+    if(free){used.push([free[3],free[1],w]);g+=`<text class="val${off?' dim':''}" x="${free[0]}" y="${free[1]}" text-anchor="${free[2]}">${esc(p.l)}</text>`}
+    g+=`<circle class="dot${off?' dim':''}" cx="${x}" cy="${y}" r="5.5"/><circle class="hit" cx="${x}" cy="${y}" r="13" data-tip="${esc(p.l+': '+fx(p.x)+' '+lx.toLowerCase()+', '+fy(p.y)+' '+ly.toLowerCase())}" ${act('a',p.l,ST.a.has(p.l),'Filter to '+p.l)}/>`}
+  return`<figure class="card wide2"><figcaption>${title}<small>${sub}</small></figcaption><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${title}">${g}</svg></figure>`}
+function sources(R){const m=[['nOld','fOld'],['nNew','fNew'],['nWa','fWa'],['nTawk','fTawk'],['fWalk']],nm=['Organic (old number)','Organic (new number)','WhatsApp API','Tawk.to','Walk-in'],o=m.map((k,i)=>({l:nm[i],v:k.reduce((a,x)=>a+sum(R,x),0)}));o.push({l:'Email, ads and referrals',v:['fMail','fAd','fRef','fRef2','fDr','fPart'].reduce((a,x)=>a+sum(R,x),0)});return o}
+const SL=[['mo','Month'],['d','Doctor'],['w','Weekday']];
+const slName=(k,v)=>k==='mo'?MON[+v.slice(5)-1]+' '+v.slice(0,4):k==='w'?WF[+v]:(DOCS.find(d=>d.k===v)||{label:v}).label;
+const passes=r=>(!ST.mo.size||ST.mo.has(r.date.slice(0,7)))&&(!ST.w.size||ST.w.has(wd(r)))&&(!ST.d.size||[...ST.d].some(k=>r.v[k]>0));
+function matrix(X,mode,M,sel){
+  const cols=group(X,mode),ns=[...new Set(X.map(r=>r.name))].sort(),cell={};let mx=0;
+  for(const n of ns)for(const c of cols){const R=c.R.filter(r=>r.name===n);if(R.length){const v=stats(R)[M[0]];cell[n+'|'+c.k]=v;if(v>mx)mx=v}}
+  return`<figure class="card full"><figcaption>${M[1]} by telecaller and ${mode}<small>Darker is higher. Blank means no report.</small></figcaption><div class="scroll"><table class="mx"><thead><tr><th>Telecaller</th>${cols.map(c=>`<th class="n">${esc(c.l)}</th>`).join('')}<th class="n">All</th></tr></thead><tbody>${ns.map(n=>`<tr class="${ST.a.size&&!ST.a.has(n)?'dim':''}"><td class="pick" ${act('a',n,ST.a.has(n),'Filter to '+n)}>${esc(n)}</td>${cols.map(c=>{const v=cell[n+'|'+c.k];if(v==null)return'<td class="n"></td>';const i=mx?Math.min(6,Math.floor(v/mx*6.99)):0;return`<td class="n${sel&&sel!==c.k?' dim':''}" style="background:${RAMP[i]};color:${i>=4?'#fff':'#191919'}" data-tip="${esc(n+', '+c.full+': '+M[2](v))}">${M[2](v)}</td>`}).join('')}<td class="n"><b>${M[2](stats(X.filter(r=>r.name===n))[M[0]])}</b></td></tr>`).join('')}</tbody></table></div></figure>`}
+function flow(R){const X=R.filter(r=>r.v.leads!=null&&r.v.cNew!=null&&r.v.kNew!=null),v=[['New leads allotted','leads'],['Calls on new leads','cNew'],['Connected','kNew'],['Appointments booked','apNew']].map(([l,k])=>({l,v:sum(X,k)}));
+  const t=v[0].v||1;return`<figure class="card"><figcaption>From new lead to appointment<small>${X.length} of ${R.length} reports filled all the lead and call fields</small></figcaption><div class="flow">${v.map(d=>`<div data-tip="${d.l}: ${nf(d.v)}"><span>${d.l}</span><i><b style="width:${Math.min(100,d.v/t*100)}%"></b></i><em>${nf(d.v)}<small>${pc(d.v/t*100)}</small></em></div>`).join('')}</div></figure>`}
+function fit(){document.querySelectorAll('#out .scroll').forEach(c=>{c.classList.remove('f1','f2','f3','more');for(const k of['f1','f2','f3'])if(c.clientWidth&&c.scrollWidth>c.clientWidth+1){c.classList.remove('f1','f2','f3');c.classList.add(k)}if(c.clientWidth&&c.scrollWidth>c.clientWidth+1)c.classList.add('more')})}
+function render(){draw();fit()}
+let fitT;addEventListener('resize',()=>{clearTimeout(fitT);fitT=setTimeout(()=>D&&fit(),120)});document.addEventListener('toggle',()=>D&&fit(),true);
+function draw(){
+  let f0=$('#from').value,t0=$('#to').value;if(f0>t0)[f0,t0]=[t0,f0];
+  const mode=modeOf(f0,t0),inA=r=>!ST.a.size||ST.a.has(r.name),rng=D.recs.filter(r=>r.date>=f0&&r.date<=t0),base=rng.filter(passes);
+  if(ST.b&&(ST.b.mode!==mode||!base.some(r=>bkey(r,mode).k===ST.b.k)))ST.b=null;
+  const sel=ST.b&&ST.b.k,[from,to]=sel?bounds(sel,mode,f0,t0):[f0,t0],P=base.filter(r=>r.date>=from&&r.date<=to),PM=rng.filter(r=>r.date>=from&&r.date<=to&&(!ST.mo.size||ST.mo.has(r.date.slice(0,7)))),R=P.filter(inA),TB=group(base.filter(inA),mode);
+  $('#pages').innerHTML=PAGES.map(([k,l])=>`<button data-page="${k}" ${ST.page===k?'aria-current="page"':''}>${l}</button>`).join('');
+  const here=new Set(base.map(r=>r.name));
+  const opt=(attr,on,l,off)=>`<button ${attr} role="checkbox" aria-checked="${on}" class="${off?'none':''}">${esc(l)}</button>`;
+  const nmA=[...new Set(D.recs.map(r=>r.name))].sort();$('#people').innerHTML=nmA.map(n=>opt(`data-a="${esc(n)}"`,ST.a.has(n),n,!here.has(n))).join('');
+  const lab=(set,f)=>set.size===0?'All':set.size===1?f([...set][0]):set.size+' selected';$('#people-v').textContent=lab(ST.a,x=>x);
+  const vals={mo:[...new Set(D.recs.map(r=>r.date.slice(0,7)))],d:DOCS.map(d=>d.k),w:WD.map((_,i)=>String(i))};
+  for(const[k]of SL){$('#s-'+k).innerHTML=vals[k].map(v=>opt(`data-s="${k}:${v}"`,ST[k].has(v),slName(k,v),k==='mo'&&!rng.some(r=>r.date.startsWith(v)))).join('');$('#s-'+k+'-v').textContent=lab(ST[k],v=>slName(k,v))}
+  document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===LIVE.p));
+  $('#from-d').textContent=WF[wi(f0)];$('#to-d').textContent=WF[wi(t0)];
+  $('#custom').classList.toggle('on',!LIVE.p);
+  const chips=[...[...ST.a].map(n=>`<button data-a="${esc(n)}">${esc(n)} ✕</button>`),...SL.flatMap(([k])=>[...ST[k]].sort().map(v=>`<button data-s="${k}:${v}">${esc(slName(k,v))} ✕</button>`)),...(sel?[`<button data-b="${sel}">${esc(TB.find(b=>b.k===sel)?.full||sel)} ✕</button>`]:[])];
+  $('#clear').hidden=!chips.length;
+  const names=[...new Set(R.map(r=>r.name))].sort(),ag=names.map(n=>{const X=R.filter(r=>r.name===n);return{n,R:X,s:stats(X)}}),who=ST.a.size?[...ST.a].sort().join(', '):'';
+  const extra=SL.map(([k])=>[...ST[k]].sort().map(v=>slName(k,v)).join(', ')).filter(Boolean).join(' · '),title=(from===to?dn(from):dn(from)+' to '+dn(to))+(who?' · '+who:'')+(extra?' · '+extra:'');
+  LIVE.R=R;LIVE.ag=ag;LIVE.title=title;LIVE.from=from;LIVE.to=to;
+  const head=`<div class="ph"><h2>${PAGES.find(p=>p[0]===ST.page)[1]}</h2><p class="sub">${esc(title)} · ${R.length} reports</p>${chips.length?`<div class="chips">${chips.join('')}</div>`:''}</div>`;
+  if(!R.length){LIVE.s=stats([]);$('#out').innerHTML=head+'<section><p>No reports for this selection. Clear a filter or choose other dates.</p></section>';return}
+  const s=stats(R);LIVE.s=s;
+  if(ST.page==='full'){$('#out').innerHTML=head+detail(R,PM,s,ag,names,from,to,who);return}
+  const span=serial(to)-serial(from)+1,pf=day(serial(from)-span),pt=day(serial(from)-1),Q=D.recs.filter(r=>r.date>=pf&&r.date<=pt&&inA(r)&&passes(r)),q=!ST.mo.size&&D.recs[0].date<=pf&&Q.length?stats(Q):null;
+  const card=(l,k,f,btn)=>{let d='';if(q&&q[k]!=null&&s[k]!=null){const x=s[k]-q[k];d=`<small>${x===0?'Same as':(x>0?'▲ ':'▼ ')+f(Math.abs(x))+(x>0?' more than':' less than')} previous ${span===1?'day':span+' days'}</small>`}
+    const c=`<span>${l}</span><strong>${f(s[k])}</strong>${d}`;return btn?`<button class="kpi" data-m="${k}" aria-pressed="${ST.m===k}">${c}</button>`:`<div class="kpi">${c}</div>`};
+  const PA=[...new Set(P.map(r=>r.name))].map(n=>({n,s:stats(P.filter(r=>r.name===n))})),by=k=>PA.filter(a=>a.s[k]!=null).map(a=>({l:a.n,v:a.s[k]})).sort((a,b)=>b.v-a.v);
+  const cap=mode[0].toUpperCase()+mode.slice(1),docs=()=>DOCS.map(f=>({l:f.label,v:sum(R,f.k)})).sort((a,b)=>b.v-a.v),one=(k,l,f)=>[{k,l,f}];
+  let h=head;
+  if(ST.page==='over'){const M=MEAS.find(m=>m[0]===ST.m);
+    h+=`<p class="hint">Click a card to choose the measure. Click a ${mode} or a telecaller to filter the page, and click again to undo.</p><div class="kpis">${MEAS.map(m=>card(m[1],m[0],m[2],true)).join('')}</div><div class="board">
+    ${(()=>{const sw=`<span class="ct">${[['col','Column'],['line','Line'],['area','Area']].map(([k,l])=>`<button data-c="${k}" aria-pressed="${ST.ct===k}">${l}</button>`).join('')}</span>`,t=M[1]+' by '+mode,q0=one(M[0],M[1],M[2]);return ST.ct==='col'?trend(t,TB,q0,M[3],sel).replace('</figcaption>',sw+'</figcaption>'):line(t,TB,q0[0],M[3],sel,ST.ct==='area',sw)})()}${rank(M[1]+' by telecaller','',by(M[0]),M[2],true)}${donut('Appointments by doctor','Share, as named in the form',DOCS.map(f=>({l:f.label,v:sum(R,f.k)})),nf,'named')}${donut('New leads or follow-up','Where booked appointments came from',[{l:'New leads',v:s.apNew},{l:'Follow-up',v:s.apFu}],nf,'booked')}${donut('Contacts by source','New and follow-up together',sources(R),nf,'contacts')}${flow(R)}${weekday(R,M)}${rank('Remarks and objections','Reports mentioning each',THEMES.map(([l,x])=>({l,v:R.filter(r=>x.test(r.rem)).length})).sort((a,b)=>b.v-a.v),nf)}${matrix(base,mode,M,sel)}</div>`}
+  if(ST.page==='form')h+=formPage(R,PA,TB,mode,sel);
+  if(ST.page==='people'){const bar=(v,mx,t)=>`<div class="db"><i style="width:${mx?Math.max(0,v||0)/mx*100:0}%"></i><span>${t}</span></div>`,mxx=k=>Math.max(...PA.map(a=>a.s[k]||0)),c=[['calls','Calls',nf],['callsDay','Calls per report',nf],['crate','Connect rate',pc],['durDay','Talk time per report',hm],['ap','Appointments',nf],['cvr','Per 100 leads',n1],['sale','Sale value',rs]],mi=missingReports(PM);
+    h+=`<div class="kpis">${card('Reports','n',nf)}${card('Calls per report','callsDay',nf)}${card('Talk time per report','durDay',hm)}${card('Connect rate','crate',pc)}${card('Appointments','ap',nf)}${card('Sale value','sale',rsS)}</div><div class="board"><figure class="card full"><figcaption>Scorecard<small>Each bar compares the telecaller with the highest figure in that column. Click a name to filter.</small></figcaption><div class="scroll"><table class="sc"><thead><tr><th>Telecaller</th><th class="n">Reports</th><th class="n">Missing days</th>${c.map(x=>`<th class="n">${x[1]}</th>`).join('')}</tr></thead><tbody>${[...PA].sort((a,b)=>b.s.ap-a.s.ap).map(a=>`<tr class="${ST.a.size&&!ST.a.has(a.n)?'dim':''}"><td class="pick" ${act('a',a.n,ST.a.has(a.n),'Filter to '+a.n)}>${esc(a.n)}</td><td class="n">${a.s.n}</td><td class="n">${mi[a.n].gap.length}</td>${c.map(x=>`<td class="n">${bar(a.s[x[0]],mxx(x[0]),x[2](a.s[x[0]]))}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="note">Missing days are days when someone else reported but this person did not, between their first and last report. Sundays are left out and leave is included.</p></figure>
+    ${scatter('Effort and results','Each dot is a telecaller. Higher means more bookings from new leads.',PA.map(a=>({l:a.n,x:a.s.callsDay,y:a.s.cvr})),n1,n1,'Calls per report','Booked per 100 new leads')}${rank('Appointments','Total booked',by('ap'),nf,true)}${rank('Booked per 100 new leads','Lead quality may differ between people',by('cvr'),n1,true)}${rank('Sale value','As typed in the form',by('sale'),rsS,true)}${rank('Talk time per report','',by('durDay'),hm,true)}${matrix(base,mode,MEAS[3],sel)}</div>`}
+  if(ST.page==='calls')h+=`<div class="kpis">${card('Total calls','calls',nf)}${card('Connected calls','conn',nf)}${card('Connect rate','crate',pc)}${card('RNR calls','rnr',nf)}${card('Total talk time','dur',hm)}${card('Talk time per report','durDay',hm)}</div><div class="board">
+    ${trend('Calls on new and follow-up leads by '+mode,TB,[{k:'cNew',l:'New leads',f:nf},{k:'cFu',l:'Follow-up',f:nf}],axN,sel)}${rank('Total calls by telecaller','',by('calls'),nf,true)}
+    ${line('Connect rate by '+mode,TB,one('crate','Connect rate',pc)[0],n=>n1(n)+'%',sel,false)}${rank('Connect rate by telecaller','Connected ÷ total calls',by('crate'),pc,true)}
+    ${line('RNR calls by '+mode,TB,one('rnr','RNR',nf)[0],axN,sel,true)}${rank('Talk time per report','',by('durDay'),hm,true)}${(()=>{const X=R.filter(r=>r.v.calls>0&&r.v.conn!=null&&!r.gl.calls&&!r.gl.conn&&r.v.conn<=r.v.calls),c=sum(X,'conn');return donut('Connected or not','Reports with reliable call figures only',[{l:'Connected',v:c},{l:'Not connected',v:sum(X,'calls')-c}],nf,'calls')})()}${donut('Connected calls','New leads and follow-up',[{l:'New leads',v:s.kNew},{l:'Follow-up',v:s.kFu}],nf,'connected')}${donut('Chats','As typed in the form',[{l:'Instagram / Facebook',v:s.chIg},{l:'WhatsApp API / Tawk',v:s.chApi},{l:'WhatsApp',v:s.chWa}],nf,'chats')}</div><p class="note">New and follow-up calls do not add up to total calls, because telecallers fill these fields differently. RNR is blank for people who type NA.</p>`;
+  if(ST.page==='sales')h+=`<div class="kpis">${card('Appointments','ap',nf)}${card('From new leads','apNew',nf)}${card('From follow-up','apFu',nf)}${card('Sale value','sale',rsS)}${card('Sale per appointment','perAp',rs)}${card('Treatments','treat',nf)}</div><div class="board">
+    ${trend('Appointments booked by '+mode,TB,[{k:'apNew',l:'New leads',f:nf},{k:'apFu',l:'Follow-up',f:nf}],axN,sel)}${rank('Appointments by doctor','As named in the form',docs(),nf)}
+    ${trend('Sale value by '+mode,TB,one('sale','Sale value',rsS),axR,sel)}${rank('Sale value by telecaller','',by('sale'),rsS,true)}
+    ${donut('Bookings by type',`As typed. Prepaid (${nf(s.pre)}) is separate, as it overlaps`,[['pFull','Paid, full price'],['pDisc','Paid, discount'],['free','Free']].map(([k,l])=>({l,v:sum(R,k)})),nf,'bookings')}${rank('Sale per appointment','Sale value ÷ appointments',by('perAp'),rs,true)}
+    ${table2(R)}</div>`;
+  $('#out').innerHTML=h}
+const realRem=r=>r.rem&&!/^(n\/?a+|n+a*|an|none?\d*|n[o0]|[o0]+-?|\d+|nan)$/i.test(r.rem.trim());
+const running=k=>k==='hot'||k==='up';
+function formRows(R){ // every form question in form order, with its number
+  const q=[{sec:'Basics',l:'Date',big:nf(new Set(R.map(r=>r.d)).size),sub:'different days with reports'},{sec:'Basics',l:'Assigned Name',big:nf(new Set(R.map(r=>r.name)).size),sub:'telecallers, '+nf(R.length)+' reports in all'}];
+  for(const f of F){const n=filled(R,f.k),t=sum(R,f.k),av=n?(f.t==='money'?rs(t/n):f.t==='dur'?hm(t/n):n1(t/n)):'–',o={sec:f.sec,l:f.label,f,n,t};
+    if(f.k==='conv'){o.big=n?nf(n):'–';o.sub='reports filled this. Mixed answers, so not added up';o.f=null}
+    else if(running(f.k)){o.big=av;o.sub=`average per report (running figure). Daily entries add up to ${fmt(f,n?t:null)}`}
+    else{o.big=fmt(f,n?t:null);o.sub=n?`about ${av} per report`:'not filled in this selection'}
+    o.fill=n;q.push(o)}
+  const rm=R.filter(realRem).length;q.push({sec:'Remarks',l:'Remarks / Objections',big:nf(rm),sub:'reports with a real remark (not NA, none or 0)'});
+  return q.map((x,i)=>({...x,no:i+1}))}
+function formPage(R,PA,TB,mode,sel){
+  const q=formRows(R),secs=[...new Set(q.map(x=>x.sec))],f=F.find(x=>x.k===ST.f)||F[0],run=running(f.k),fm=n=>fmt(f,n),sx=/contacted$/.test(f.sec)&&f.k!=='fTot'?f.sec+': ':'';
+  const ax=f.t==='money'?axR:f.t==='dur'?m=>nf(m/60)+'h':axN;
+  return`<p class="hint">All ${q.length} questions, in the same order as the form. Click any count to see it by telecaller and by ${mode}.</p><div class="fp"><div class="fl">${secs.map(sec=>`<section class="fs"><h3>${sec}</h3>${q.filter(x=>x.sec===sec).map(x=>`<div class="fr${x.f?' pick':''}" ${x.f?act('f',x.f.k,x.f.k===f.k,x.l+' '+x.big):''}><i>${x.no}</i><span>${esc(x.l)}<small>${x.sub}${x.fill!=null&&x.fill<R.length?` · filled in ${nf(x.fill)} of ${nf(R.length)} reports`:''}</small></span><strong>${x.big}</strong></div>`).join('')}</section>`).join('')}</div>
+  <div class="fd">${rank(esc(sx+f.label),run?'By telecaller, daily entries added up':'By telecaller',PA.filter(a=>a.s[f.k]!=null).map(a=>({l:a.n,v:a.s[f.k]})).sort((a,b)=>b.v-a.v),fm,true)}${trend('By '+mode,TB,[{k:f.k,l:f.label,f:f.t==='money'?rsS:f.t==='dur'?m=>nf(m/60)+'h':nf}],ax,sel)}</div></div>`}
+function weekday(R,M){const g=WF.map((l,i)=>{const X=R.filter(r=>wd(r)===String(i)),n=new Set(X.map(r=>r.d)).size,t=X.length?stats(X)[M[0]]:null,rate=M[0]==='crate'||M[0]==='cvr';return{l,v:t==null?0:rate?t:t/n}});return rank(M[1]+' by weekday',M[0]==='crate'||M[0]==='cvr'?'Rate for each weekday':'Average for each day with reports',g,M[2]===nf?n1:M[2])}
+function table2(R){const X=R.filter(r=>r.v.sale>0).sort((a,b)=>b.v.sale-a.v.sale).slice(0,10);return`<figure class="card"><figcaption>Largest sale entries<small>Amounts above ₹1 lakh need checking</small></figcaption>${table(['Date','Telecaller','Appts','Sale value'],X.map(r=>[ds(r.date),esc(r.name),nf(r.v.ap),rs(r.v.sale)]),'big')}</figure>`}
+function clearAll(){for(const k of['a','mo','d','w'])ST[k].clear();ST.b=null}
+function toggle(e){const t=e.target.closest?.('[data-a],[data-b],[data-m],[data-page],[data-f],[data-s],[data-c]');if(!t||!D)return false;const d=t.dataset,y=scrollY;
+  if(d.a!=null)ST.a.has(d.a)?ST.a.delete(d.a):ST.a.add(d.a);else if(d.b!=null)ST.b=ST.b&&ST.b.k===d.b?null:{k:d.b,mode:modeOf(...[$('#from').value,$('#to').value].sort())};else if(d.m)ST.m=d.m;else if(d.f)ST.f=d.f;else if(d.c)ST.ct=d.c;else if(d.s){const[k,v]=d.s.split(':');ST[k].has(v)?ST[k].delete(v):ST[k].add(v);ST.b=null}else ST.page=d.page;
+  const key=d.a!=null?`[data-a="${CSS.escape(d.a)}"]`:d.b!=null?`[data-b="${d.b}"]`:d.m?`[data-m="${d.m}"]`:d.f?`[data-f="${d.f}"]`:d.c?`[data-c="${d.c}"]`:d.s?`[data-s="${d.s}"]`:`[data-page="${d.page}"]`,box=t.closest('#people')?'#people ':t.closest('#pages')?'#pages ':t.closest('aside')?'aside ':'#out ';
+  render();scrollTo(0,d.page?0:y);document.querySelector(box+key)?.focus({preventScroll:true});return true}
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('[role=button]')){e.preventDefault();toggle(e)}});
+function preset(p){const a=D.recs[0].date,b=D.recs[D.recs.length-1].date;let f=a,t=b;
+  if(p==='day')f=b;if(p==='week')f=day(serial(b)-6);if(p==='month')f=b.slice(0,8)+'01';
+  if(p==='last'){const e=serial(b.slice(0,8)+'01')-1;t=day(e);f=t.slice(0,8)+'01'}
+  LIVE.p=p;ST.b=null;$('#from').value=f;$('#to').value=t;render()}
+function show(sheets,name){
+  D=cleanWorkbook(sheets);fileName=name;RAW=[{name:D.sheet,rows:sheets.find(s=>s.name===D.sheet).rows}];
+  const a=D.recs[0].date,b=D.recs[D.recs.length-1].date;for(const i of['#from','#to']){$(i).min=a;$(i).max=b}
+  clearAll();ST.page='over';ST.m='ap';
+  $('#file').textContent=name+' · '+D.raw+' rows read · data from '+dn(a)+' to '+dn(b)+(D.missing.length?' · Form fields not found: '+D.missing.join(', '):'');
+  document.body.classList.add('has');$('#err').textContent='';preset('all')}
+async function take(f){if(!f)return;$('#err').textContent='';
+  if(!/\.xls[xm]$/i.test(f.name)){$('#err').textContent='Please drop an Excel file (.xlsx). In Google Sheets, use File, Download, Microsoft Excel.';return}
+  $('#err').textContent='Reading '+f.name+'…';
+  try{show(await readXlsx(await f.arrayBuffer()),f.name)}catch(e){$('#err').textContent=e.message||'This file could not be read.'}}
+function save(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+const stamp=()=>LIVE.from+'_to_'+LIVE.to+(ST.mo.size||ST.d.size||ST.w.size?'_filtered':'')+(ST.a.size?'_'+[...ST.a].join('-').replace(/\W+/g,'-').slice(0,60):'');
+function summaryText(){const{s,ag,title}=LIVE;return[`*Telecaller report: ${title}*`,'',`New leads: ${nf(s.leads)}`,`Calls: ${nf(s.calls)}, connected ${nf(s.conn)} (${pc(s.crate)})`,`RNR: ${nf(s.rnr)}`,`Appointments: ${nf(s.ap)} (new ${nf(s.apNew)}, follow-up ${nf(s.apFu)})`,`Sale value: ${rs(s.sale)}`,'',...[...ag].sort((a,b)=>b.s.ap-a.s.ap).map(a=>`${a.n}: ${nf(a.s.calls)} calls, ${nf(a.s.ap)} appts, ${rs(a.s.sale)}`)].join('\n')}
+document.addEventListener('click',async e=>{if(toggle(e))return;const b=e.target.closest('button');if(!b)return;
+  if(b.id==='clear'){clearAll();ST.b=null;return render()}
+  if(b.dataset.p)return preset(b.dataset.p);
+  if(b.id==='print')return print();
+  if(b.id==='copy'){const t=summaryText();try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.append(x);x.select();document.execCommand('copy');x.remove()}b.textContent='Copied';setTimeout(()=>b.textContent='Copy for WhatsApp',1500)}
+  if(b.id==='csv'){const q=v=>{let t=String(v??'');if(typeof v==='string'&&/^[=+\-@\t\r]/.test(t))t="'"+t;return'"'+t.replace(/"/g,'""')+'"'};
+    save('Telecaller_clean_data_'+stamp()+'.csv','\ufeff'+[['Excel row','Date','Day','Assigned Name',...F.map(f=>(/contacted$/.test(f.sec)&&f.k!=='fTot'?f.sec+': ':'')+f.label+(f.t==='dur'?' (minutes)':'')),'Remarks'],...LIVE.R.map(r=>[r.row,r.date,WF[wi(r.date)],r.name,...F.map(f=>r.v[f.k]),r.rem])].map(r=>r.map(q).join(',')).join('\r\n'),'text/csv')}
+  if(b.id==='counts'){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',ns=LIVE.ag;save('Form_counts_'+stamp()+'.csv','\ufeff'+[['No.','Section','Form question','Count','Note','Reports filled',...ns.map(a=>a.n)],...formRows(LIVE.R).map(x=>[x.no,x.sec,x.l,x.f&&!running(x.f.k)?x.t:x.big,(x.f&&x.f.t==='dur'?'Minutes; ':'')+x.sub,x.fill,...ns.map(a=>x.f?a.s[x.f.k]:'')])].map(r=>r.map(q).join(',')).join('\r\n'),'text/csv')}
+  if(b.id==='savehtml')save('Telecaller_Report_'+stamp()+'.html',snapshot({name:fileName,sheets:RAW,from:$('#from').value,to:$('#to').value,p:LIVE.p,st:{page:ST.page,m:ST.m,f:ST.f,ct:ST.ct,a:[...ST.a],mo:[...ST.mo],d:[...ST.d],w:[...ST.w],b:ST.b}}),'text/html')});
+function snapshot(o){const j=JSON.stringify(o).replace(/</g,'\\u003c');return'<!DOCTYPE html>\n'+PRISTINE.replace(/(<script id="pre" type="application\/json">)[^<]*/,(_,a)=>a+j)}
+$('#pick').addEventListener('change',e=>{take(e.target.files[0]);e.target.value=''});
+for(const i of['#from','#to'])$(i).addEventListener('change',()=>{LIVE.p='';ST.b=null;if($('#from').value&&$('#to').value)render()});
+for(const t of['dragenter','dragover'])addEventListener(t,e=>{e.preventDefault();document.body.classList.add('over')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('over')});
+addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('over');take(e.dataTransfer.files[0])});
+const tip=$('#tip');addEventListener('pointermove',e=>{const t=e.target.closest?.('[data-tip]');tip.hidden=!t;if(t){tip.textContent=t.dataset.tip;tip.style.left=Math.min(e.clientX+12,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=e.clientY+14+'px'}});
+let wasOpen=[];addEventListener('beforeprint',()=>{wasOpen=[...document.querySelectorAll('details')].map(d=>[d,d.open]);wasOpen.forEach(d=>d[0].open=true)});addEventListener('afterprint',()=>wasOpen.forEach(([d,o])=>d.open=o));
+const pre=$('#pre').textContent.trim();
+if(pre){const o=JSON.parse(pre);show(o.sheets,o.name);if(o.from){LIVE.p=o.p;$('#from').value=o.from;$('#to').value=o.to;if(o.st)Object.assign(ST,o.st,Object.fromEntries(['a','mo','d','w'].map(k=>[k,new Set(o.st[k])])));render()}}
+
+</script></body></html>
